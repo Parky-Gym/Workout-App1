@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Workout Tracker Pro</title>
+
+<link rel="manifest" href="manifest.json">
+
+<meta name="theme-color" content="#111827">
+
+<style>
+
+body{
+font-family:Arial,sans-serif;
+background:#f4f4f4;
+max-width:1100px;
+margin:auto;
+padding:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+margin-bottom:20px;
+box-shadow:0 2px 6px rgba(0,0,0,.1);
+}
+
+h1,h2{
+margin-top:0;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin:6px 0;
+border:1px solid #ccc;
+border-radius:8px;
+box-sizing:border-box;
+}
+
+button{
+padding:10px 16px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+}
+
+.add-btn{
+background:#22c55e;
+color:white;
+}
+
+.delete-btn{
+background:#ef4444;
+color:white;
+}
+
+.pr-badge{
+background:gold;
+padding:4px 8px;
+border-radius:6px;
+font-weight:bold;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid #ddd;
+text-align:left;
+}
+
+.history-date{
+background:#111827;
+color:white;
+padding:10px;
+border-radius:8px;
+margin-top:15px;
+}
+
+</style>
+</head>
+<body>
+
+<h1>🏋️ Workout Tracker Pro</h1>
+
+<div class="card">
+
+<h2>Add Exercise</h2>
+
+<input id="exercise" placeholder="Exercise">
+
+<select id="group">
+<option>Legs</option>
+<option>Arms</option>
+<option>Shoulders</option>
+<option>Abs</option>
+<option>Chest</option>
+<option>Back</option>
+</select>
+
+<input id="weight" type="number" placeholder="Weight (kg)">
+<input id="reps" type="number" placeholder="Reps">
+
+<button class="add-btn" onclick="addExercise()">
+Add Exercise
+</button>
+
+</div>
+
+<div class="card">
+
+<h2>Filters</h2>
+
+<input
+id="search"
+placeholder="Search exercises..."
+onkeyup="renderExercises()">
+
+<select
+id="filter"
+onchange="renderExercises()">
+
+<option value="All">All Groups</option>
+<option value="Legs">Legs</option>
+<option value="Arms">Arms</option>
+<option value="Shoulders">Shoulders</option>
+<option value="Abs">Abs</option>
+<option value="Chest">Chest</option>
+<option value="Back">Back</option>
+
+</select>
+
+</div>
+
+<div class="card">
+
+<h2>🏆 Personal Records</h2>
+
+<div id="prContainer"></div>
+
+</div>
+
+<div class="card">
+
+<h2>Exercises</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Exercise</th>
+<th>Group</th>
+<th>Weight</th>
+<th>Reps</th>
+<th>PR</th>
+<th></th>
+</tr>
+</thead>
+
+<tbody id="exerciseTable"></tbody>
+
+</table>
+
+</div>
+
+<div class="card">
+
+<h2>📅 Workout History</h2>
+
+<div id="historyContainer"></div>
+
+</div>
+
+<script>
+
+let workouts =
+JSON.parse(localStorage.getItem("workouts")) || [];
+
+function save(){
+localStorage.setItem(
+"workouts",
+JSON.stringify(workouts)
+);
+}
+
+function addExercise(){
+
+const exercise =
+document.getElementById("exercise").value.trim();
+
+const group =
+document.getElementById("group").value;
+
+const weight =
+parseFloat(
+document.getElementById("weight").value
+);
+
+const reps =
+parseInt(
+document.getElementById("reps").value
+);
+
+if(!exercise){
+alert("Enter exercise");
+return;
+}
+
+workouts.push({
+id:Date.now(),
+exercise,
+group,
+weight,
+reps,
+date:new Date().toLocaleDateString()
+});
+
+save();
+
+document.getElementById("exercise").value="";
+document.getElementById("weight").value="";
+document.getElementById("reps").value="";
+
+renderExercises();
+renderPRs();
+renderHistory();
+
+}
+
+function getPR(exercise){
+
+const matches =
+workouts.filter(
+w=>w.exercise.toLowerCase()
+=== exercise.toLowerCase()
+);
+
+if(matches.length===0)
+return 0;
+
+return Math.max(
+...matches.map(x=>x.weight)
+);
+
+}
+
+function renderPRs(){
+
+const container =
+document.getElementById("prContainer");
+
+const exercises =
+[...new Set(
+workouts.map(x=>x.exercise)
+)];
+
+container.innerHTML="";
+
+exercises.forEach(ex=>{
+
+const pr = getPR(ex);
+
+container.innerHTML += `
+<p>
+<strong>${ex}</strong>
+:
+${pr} kg
+</p>
+`;
+
+});
+
+}
+
+function deleteExercise(id){
+
+workouts =
+workouts.filter(
+w=>w.id !== id
+);
+
+save();
+
+renderExercises();
+renderPRs();
+renderHistory();
+
+}
+
+function renderExercises(){
+
+const filter =
+document.getElementById("filter").value;
+
+const search =
+document.getElementById("search")
+.value.toLowerCase();
+
+const table =
+document.getElementById("exerciseTable");
+
+table.innerHTML="";
+
+workouts.forEach(item=>{
+
+if(
+filter!=="All" &&
+item.group!==filter
+) return;
+
+if(
+!item.exercise
+.toLowerCase()
+.includes(search)
+) return;
+
+const isPR =
+item.weight ===
+getPR(item.exercise);
+
+table.innerHTML += `
+<tr>
+<td>${item.exercise}</td>
+<td>${item.group}</td>
+<td>${item.weight}kg</td>
+<td>${item.reps}</td>
+<td>
+${isPR ?
+'<span class="pr-badge">PR</span>'
+: ''}
+</td>
+<td>
+<button
+class="delete-btn"
+onclick="deleteExercise(${item.id})">
+Delete
+</button>
+</td>
+</tr>
+`;
+
+});
+
+}
+
+function renderHistory(){
+
+const container =
+document.getElementById(
+"historyContainer"
+);
+
+container.innerHTML="";
+
+const grouped = {};
+
+workouts.forEach(w=>{
+
+if(!grouped[w.date])
+grouped[w.date]=[];
+
+grouped[w.date].push(w);
+
+});
+
+Object.keys(grouped)
+.reverse()
+.forEach(date=>{
+
+container.innerHTML +=
+`<div class="history-date">
+${date}
+</div>`;
+
+grouped[date]
+.forEach(w=>{
+
+container.innerHTML += `
+<p>
+${w.exercise}
+-
+${w.weight}kg × ${w.reps}
+</p>
+`;
+
+});
+
+});
+
+}
+
+renderExercises();
+renderPRs();
+renderHistory();
+
+if('serviceWorker' in navigator){
+
+navigator.serviceWorker.register(
+'service-worker.js'
+);
+
+}
+
+</script>
+
+</body>
+</html>
